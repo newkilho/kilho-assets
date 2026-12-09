@@ -3,7 +3,8 @@
    자동 이동 대신 그 언어로 묻는다. 고르면 kilho-lang 쿠키에 남겨 다시 묻지 않는다.
      data-code   제안할 언어      data-cur   이 페이지 언어
      data-href   그 언어판 주소    data-flag  국기(css/flags.css .fi-<flag>)    data-dir  rtl 이면 'rtl'
-   화면을 가리지 않게 아래쪽에 겹쳐 띄운다(레이아웃 밀림 없음). 봇에게는 인라인 쪽에서 아예 부르지 않는다. */
+   가운데 모달로 묻는다(2026-12-09, 그전 아래쪽 띠). go.kilho.net 을 거쳐 왔으면 묻지 않고 바로 간다.
+   봇에게는 인라인 쪽에서 아예 부르지 않는다. data-flag 는 띠 시절 국기 — 모달은 쓰지 않는다. */
 (function () {
 	var me = document.currentScript;
 	if (!me) return;
@@ -37,46 +38,52 @@
 		document.cookie = 'kilho-lang=' + v + ';path=/;max-age=31536000;secure;samesite=lax';
 	}
 
+	/* go.kilho.net(앱 · 블로그 링크)을 거쳐 왔으면 묻지 않고 그 언어판으로 바로 간다 (사용자 2026-12-09).
+	   봇은 JS 를 돌리지 않고, 인라인 쪽이 봇 UA 면 이 파일을 부르지도 않는다. ?langbar= 미리보기는 그대로 묻는다 */
+	if (!/[?&]langbar=/.test(location.search) && /^https?:\/\/go\.kilho\.net(\/|$)/.test(document.referrer)) {
+		keep(d.code);
+		location.replace(d.href);
+		return;
+	}
+
+	/* 가운데 모달 — 랜딩(_landing/langask.php)과 같은 모양 (2026-12-09, 그전 아래쪽 띠) */
 	function show() {
 		var css = document.createElement('style');
 		css.textContent =
-			'#kh-langbar{position:fixed;inset-inline:0;bottom:0;z-index:60;display:flex;justify-content:center;padding:0 12px 12px;pointer-events:none;' +
-			'transform:translateY(110%);transition:transform .25s ease-out}' +
-			'#kh-langbar.on{transform:none}' +
-			'#kh-langbar>div{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;max-width:44rem;width:100%;' +
-			'padding:12px 14px;border:1px solid var(--color-base-300,#ddd);border-radius:8px;background:var(--color-base-100,#fff);' +
-			'color:var(--color-base-content,#222);box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:15px;line-height:1.4}' +
-			'#kh-langbar .fi{width:1.5em;height:1.125em;flex:none;border-radius:2px;background-size:cover;box-shadow:0 0 0 1px rgba(0,0,0,.15)}' +
-			'#kh-langbar p{margin:0;flex:1 1 14rem}' +
-			'#kh-langbar span.b{display:flex;gap:8px;margin-inline-start:auto}' +
-			'#kh-langbar button{cursor:pointer;border-radius:6px;padding:7px 14px;font:inherit;font-size:14px;white-space:nowrap;border:1px solid transparent}' +
-			'#kh-langbar .y{background:var(--color-primary,#08c);color:var(--color-primary-content,#fff)}' +
-			'#kh-langbar .n{background:transparent;color:inherit;border-color:var(--color-base-300,#ddd)}' +
+			'#kh-langbar{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.5);opacity:0;transition:opacity .2s}' +
+			'#kh-langbar.on{opacity:1}' +
+			'#kh-langbar>div{width:100%;max-width:22rem;padding:24px 22px 20px;border-radius:14px;background:#fff;color:#1a1a1a;box-shadow:0 12px 40px rgba(0,0,0,.35);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}' +
+			'#kh-langbar p{margin:0 0 18px;font-size:16px;font-weight:600}' +
+			'#kh-langbar button{display:block;width:100%;cursor:pointer;border-radius:8px;padding:11px 14px;font:inherit;border:1px solid transparent}' +
+			'#kh-langbar .y{background:#1a1a1a;color:#fff;margin-bottom:8px}' +
+			'#kh-langbar .n{background:transparent;color:#555;border-color:#ddd}' +
 			'@media (prefers-reduced-motion:reduce){#kh-langbar{transition:none}}';
 		document.head.appendChild(css);
 
-		var bar = document.createElement('div');
-		bar.id = 'kh-langbar';
-		bar.setAttribute('role', 'dialog');
-		bar.setAttribute('aria-live', 'polite');
-		bar.innerHTML = '<div><span class="fi"></span><p></p><span class="b"><button type="button" class="y"></button><button type="button" class="n"></button></span></div>';
-		var box = bar.firstChild;
+		var m = document.createElement('div');
+		m.id = 'kh-langbar';
+		m.innerHTML = '<div role="dialog" aria-modal="true"><p></p><button type="button" class="y"></button><button type="button" class="n"></button></div>';
+		var box = m.firstChild;
 		box.setAttribute('lang', d.code);
 		if (d.dir) box.setAttribute('dir', d.dir);
-		box.querySelector('.fi').className = 'fi fi-' + d.flag;
 		box.querySelector('p').textContent = t[0];
 		box.querySelector('.y').textContent = t[1];
 		box.querySelector('.n').textContent = t[2];
 
-		box.querySelector('.y').onclick = function () { keep(d.code); location.href = d.href; };
-		box.querySelector('.n').onclick = function () {
+		function no() {
 			keep(d.cur);
-			bar.classList.remove('on');
-			setTimeout(function () { bar.remove(); }, 300);
-		};
+			document.removeEventListener('keydown', esc);
+			m.classList.remove('on');
+			setTimeout(function () { m.remove(); }, 250);
+		}
+		function esc(e) { if (e.key === 'Escape') no(); }
+		box.querySelector('.y').onclick = function () { keep(d.code); location.href = d.href; };
+		box.querySelector('.n').onclick = no;
+		m.onclick = function (e) { if (e.target === m) no(); };
+		document.addEventListener('keydown', esc);
 
-		document.body.appendChild(bar);
-		requestAnimationFrame(function () { requestAnimationFrame(function () { bar.classList.add('on'); }); });
+		document.body.appendChild(m);
+		requestAnimationFrame(function () { requestAnimationFrame(function () { m.classList.add('on'); box.querySelector('.y').focus(); }); });
 	}
 
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show);
