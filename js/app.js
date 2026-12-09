@@ -159,6 +159,14 @@
 	   한 줄 높이(1.25rem)씩 올리고, 끝에 첫 줄 사본을 붙여 되감기 없이 이어 돈다.
 	   ---------------------------------------------------------------------- */
 	function initSponsorTicker() {
+		/* 띠는 HTML 끝(tail.php, 숨김)에 있다 — <main> 맨 앞으로 옮겨 보인다 (2026-12-09, 검색엔진이 첫 글로 읽지 않게) */
+		var band = document.getElementById('sponsor-band');
+		var main = document.querySelector('#app-shell main');
+		if (band && main) {
+			main.insertBefore(band, main.firstChild);
+			band.hidden = false;
+		}
+
 		var list = document.getElementById('sponsor-ticker');
 		if (!list || list.children.length < 2) return;
 
